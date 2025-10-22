@@ -1,0 +1,56 @@
+// Load configuration from environment or config file
+const path = require('path');
+
+module.exports = {
+  devServer: {
+    port: 3000,
+    hot: false,
+    liveReload: false,
+  },
+  eslint: {
+    enable: false,
+  },
+  webpack: {
+    alias: {
+      '@': path.resolve(__dirname, 'src'),
+    },
+    configure: (webpackConfig) => {
+      // Completely remove React Refresh plugin
+      webpackConfig.plugins = webpackConfig.plugins.filter(plugin => {
+        return !(plugin.constructor.name === 'HotModuleReplacementPlugin') &&
+               !(plugin.constructor.name === 'ReactRefreshPlugin');
+      });
+      
+      // Remove React Refresh loader from all rules
+      webpackConfig.module.rules.forEach(rule => {
+        if (rule.oneOf) {
+          rule.oneOf.forEach(oneOfRule => {
+            if (oneOfRule.use && Array.isArray(oneOfRule.use)) {
+              oneOfRule.use = oneOfRule.use.filter(use => {
+                if (typeof use === 'string') return true;
+                if (use.loader && use.loader.includes('react-refresh')) return false;
+                if (use.loader && use.loader.includes('ReactRefreshPlugin')) return false;
+                return true;
+              });
+            }
+          });
+        }
+      });
+      
+      // Remove React Refresh entry points
+      if (webpackConfig.entry && Array.isArray(webpackConfig.entry)) {
+        webpackConfig.entry = webpackConfig.entry.filter(entry => {
+          return !entry.includes('react-refresh') && !entry.includes('ReactRefreshEntry');
+        });
+      }
+      
+      // Disable watch mode
+      webpackConfig.watch = false;
+      webpackConfig.watchOptions = {
+        ignored: /.*/, // Ignore all files
+      };
+      
+      return webpackConfig;
+    },
+  },
+};
